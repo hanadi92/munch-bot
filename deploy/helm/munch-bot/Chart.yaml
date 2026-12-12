@@ -1,0 +1,10 @@
+apiVersion: v2
+name: munch-bot
+description: Munch, a Discord bot that orders restaurant food on Careem by text or voice
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://github.com/hanadi92/munch-bot
+sources:
+  - https://github.com/hanadi92/munch-bot
+keywords: [discord, bot, food-delivery, careem]

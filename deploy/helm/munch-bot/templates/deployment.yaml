@@ -1,0 +1,96 @@
+{{- include "munch-bot.checkEnv" . }}
+# Exactly one replica: order sessions, voice calls and the login store live in one process.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "munch-bot.fullname" . }}
+  labels:
+    {{- include "munch-bot.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "munch-bot.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "munch-bot.selectorLabels" . | nindent 8 }}
+      {{- if and (not .Values.secret.existingSecret) .Values.secret.values }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: bot
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- if or .Values.secret.existingSecret .Values.secret.values }}
+          envFrom:
+            - secretRef:
+                name: {{ include "munch-bot.secretName" . }}
+          {{- end }}
+          env:
+            {{- range $k, $v := .Values.env }}
+            {{- if ne (toString $v) "" }}
+            - name: {{ $k }}
+              value: {{ $v | toString | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if and .Values.ingress.enabled (not (hasKey .Values.env "PUBLIC_BASE_URL")) }}
+            - name: PUBLIC_BASE_URL
+              value: {{ printf "https://%s" .Values.ingress.host | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.env.PORT | default "3000" | int }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.persistence.enabled }}
+            - name: data
+              mountPath: {{ .Values.env.DATA_DIR | default "/app/data" }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "munch-bot.fullname" . }}-data
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

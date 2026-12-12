@@ -103,11 +103,46 @@ DOMAIN=bot.example.com docker compose --profile https up -d --build   # or let C
 
 Without Docker: `npm ci --omit=dev && npm start` (Node.js 22.12 or later). Logins are kept in `./data`; back it up together with `TOKEN_ENCRYPTION_KEY`.
 
-**k3s:** see [Deploy on k3s](#deploy-on-k3s).
+**k3s:** see [Deploy on k3s with Helm](#deploy-on-k3s-with-helm).
 
 **Tests:** `npm test` (42 tests: OAuth, token store, ordering flow, place-once rules, voice agent, audio, paywall, AI providers, rate limits).
 
-## Deploy on k3s
+## Deploy on k3s with Helm
+
+The chart in `deploy/helm/munch-bot` creates a Deployment (one replica), a Service, an Ingress with a cert-manager certificate (issuer `letsencrypt` by default), and a `local-path` volume for logins. Each push to `main` that changes the chart publishes it to `oci://ghcr.io/hanadi92/charts/munch-bot`.
+
+Settings are split in two: **tokens and keys** go in a Secret, **everything else** (app ID, client ID, models, paywall IDs, rate limits) goes in the chart's `env` values. Changing a setting is then a normal upgrade, with no secret to redo. The chart refuses to render if a token or key is put in `env`.
+
+1. Create the namespace and a Secret with only the tokens and keys:
+   ```
+   kubectl create namespace munch-bot
+   kubectl -n munch-bot create secret generic munch-bot-secrets \
+     --from-literal=DISCORD_TOKEN=... --from-literal=TOKEN_ENCRYPTION_KEY=... \
+     --from-literal=ANTHROPIC_API_KEY=... --from-literal=OPENAI_API_KEY=...
+   ```
+2. Install (or upgrade) the chart with the plain settings:
+   ```
+   helm upgrade --install munch-bot oci://ghcr.io/hanadi92/charts/munch-bot -n munch-bot \
+     --set ingress.host=bot.example.com --set secret.existingSecret=munch-bot-secrets \
+     --set env.DISCORD_APP_ID=... --set env.CAREEM_CLIENT_ID=...
+   ```
+   From a checkout, use `./deploy/helm/munch-bot` in place of the `oci://` address.
+3. Register `https://bot.example.com/careem/callback` with Careem. `PUBLIC_BASE_URL` is set from `ingress.host`.
+
+| Value | Default | What it does |
+| --- | --- | --- |
+| `ingress.host` | `bot.example.com` | Your domain; also sets `PUBLIC_BASE_URL` |
+| `ingress.clusterIssuer` | `letsencrypt` | cert-manager issuer for the HTTPS certificate |
+| `ingress.className` | `traefik` | k3s's built-in ingress |
+| `env` | port, data folder, `oauth`, `paid` | Plain settings (any name from `.env.example` except tokens and keys); empty ones are left out |
+| `secret.existingSecret` | empty | Name of a Secret holding the tokens and keys |
+| `secret.values` | empty | Or let the chart create the Secret from these values |
+| `persistence.storageClassName` | `local-path` | Volume for logins and voice usage; kept if the release is uninstalled |
+| `image.tag` | `latest` | Pin a tag such as `sha-bb11702` for repeatable deploys |
+
+Updates: `kubectl -n munch-bot rollout restart deploy/munch-bot` pulls the newest `latest` image.
+
+## Deploy on k3s without Helm
 
 Every push to `main` tests the code and publishes `ghcr.io/hanadi92/munch-bot:latest` (amd64 and arm64). The manifests in `deploy/k3s/` run it as one replica with a volume for logins.
 

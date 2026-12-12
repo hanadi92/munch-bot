@@ -1,0 +1,111 @@
+# Munch Discord bot. Install into its own namespace:
+#   helm install munch-bot ./deploy/helm/munch-bot -n munch-bot --create-namespace \
+#     --set ingress.host=bot.example.com --set secret.existingSecret=munch-bot-secrets
+
+image:
+  repository: ghcr.io/hanadi92/munch-bot
+  # Defaults to the chart's appVersion ("latest"). With Flux, pin a commit tag such as sha-bb11702:
+  # Flux does not notice a new :latest.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Only needed if the image is private: a docker-registry secret for ghcr.io.
+imagePullSecrets: []
+#  - name: ghcr
+
+# Plain settings: everything that is not a token or key. They become environment
+# variables, so changing one is a normal commit and upgrade, with no resealing.
+# The full list with explanations is in .env.example.
+env:
+  PORT: "3000"
+  DATA_DIR: /app/data
+  # Discord
+  DISCORD_APP_ID: ""
+  # DISCORD_GUILD_ID: ""            # only to register commands in one server
+  # Careem
+  CAREEM_AUTH_MODE: oauth
+  CAREEM_CLIENT_ID: ""              # public client id (no client secret exists)
+  # CAREEM_MCP_URL: https://mcp.careemapis.com/mcp
+  # Voice ordering
+  # LLM_PROVIDER: anthropic
+  # LLM_MODEL: claude-haiku-5-5
+  # STT_MODEL: gpt-transcribe
+  # TTS_PROVIDER: openai-realtime
+  # Voice paywall
+  VOICE_ACCESS: paid
+  # PAYWALL_GUILD_ID: ""
+  # PAYWALL_ROLE_ID: ""
+  # SUBSCRIBE_URL: ""
+  # VOICE_MONTHLY_LIMIT: "60"
+  # VOICE_FREE_USER_IDS: ""
+  # Rate limits toward Careem
+  # RATE_LIMIT_USER_PER_MIN: "20"
+  # RATE_LIMIT_GLOBAL_PER_MIN: "200"
+  # CACHE_TTL_MS: "60000"
+  # ORDER_COOLDOWN_MS: "5000"
+
+# Secrets: only tokens and keys. The chart refuses to render if one of these
+# names is put in env above.
+#   DISCORD_TOKEN, TOKEN_ENCRYPTION_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY
+#   (and LLM_API_KEY, STT_API_KEY, TTS_API_KEY if you use other providers)
+# Pick one:
+#   existingSecret: a Secret you made yourself (with Flux: a SealedSecret), e.g.
+#     kubectl -n munch-bot create secret generic munch-bot-secrets \
+#       --from-literal=DISCORD_TOKEN=... --from-literal=TOKEN_ENCRYPTION_KEY=... \
+#       --from-literal=ANTHROPIC_API_KEY=... --from-literal=OPENAI_API_KEY=...
+#   values: let the chart create the Secret from these values (keep them out of git).
+secret:
+  existingSecret: ""
+  values: {}
+  #  DISCORD_TOKEN: ""
+  #  TOKEN_ENCRYPTION_KEY: ""
+  #  ANTHROPIC_API_KEY: ""
+  #  OPENAI_API_KEY: ""
+
+# Keeps Careem logins and voice usage counts across restarts.
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 1Gi
+  accessMode: ReadWriteOnce
+
+service:
+  type: ClusterIP
+  port: 80
+
+# HTTPS for the Careem login callback. PUBLIC_BASE_URL is set to https://<host> automatically.
+ingress:
+  enabled: true
+  className: traefik
+  host: bot.example.com
+  clusterIssuer: letsencrypt
+  tlsSecretName: ""
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000   # the `node` user in the image
+  runAsGroup: 1000
+  fsGroup: 1000     # makes the volume writable by that user
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true   # the bot writes only to the data volume and /tmp
+  capabilities:
+    drop:
+      - ALL
+
+terminationGracePeriodSeconds: 30
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
