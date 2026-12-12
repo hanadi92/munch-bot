@@ -36,8 +36,8 @@ export class VoiceFlow {
    * @param {ReturnType<import('../config.js').loadConfig>} deps.config
    * @param {import('./access.js').VoiceAccess} deps.access
    */
-  constructor({ engine, food, auth, stt, tts, llm, config, access }) {
-    Object.assign(this, { engine, food, auth, stt, tts, llm, config, access });
+  constructor({ engine, food, auth, stt, tts, llm, config, access, cooldown = null }) {
+    Object.assign(this, { engine, food, auth, stt, tts, llm, config, access, cooldown });
     this.calls = new Map(); // guildId -> VoiceCall
     engine.on('placed', (s, result) => this.callFor(s)?.onPlaced(s, result));
     engine.on('uncertain', (s) => this.callFor(s)?.sayAndLeave('Careem did not confirm the order. Check slash status before trying again.'));
@@ -62,6 +62,8 @@ export class VoiceFlow {
       return interaction.reply({ ...EPHEMERAL, content: 'I am already taking a voice order in this server. Use **/order** or try again in a minute.' });
     }
     if (!channel.joinable) return interaction.reply({ ...EPHEMERAL, content: 'I do not have permission to join that voice channel.' });
+    const wait = this.cooldown?.hit(`voice:${interaction.user.id}`) || 0;
+    if (wait) return interaction.reply({ ...EPHEMERAL, content: `Easy there! Try /voiceorder again in ${Math.ceil(wait / 1000)} s.` });
 
     await interaction.deferReply(EPHEMERAL);
     const userId = interaction.user.id;

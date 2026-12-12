@@ -2,6 +2,7 @@
 // Every reply is ephemeral: only the person ordering sees menus, prices and the address.
 import { MessageFlags } from 'discord.js';
 import { NotLinkedError } from '../careem/mcpClient.js';
+import { RateLimitedError } from '../careem/limiter.js';
 import { State } from '../order/engine.js';
 import * as ui from './ui.js';
 
@@ -14,12 +15,16 @@ export class TextFlow {
    * @param {import('../careem/food.js').FoodService} deps.food
    * @param {import('../careem/oauth.js').CareemAuth} deps.auth
    * @param {ReturnType<import('../config.js').loadConfig>} deps.config
+   * @param {import('../careem/mcpClient.js').CareemMcp} [deps.mcp]
+   * @param {import('../careem/limiter.js').Cooldown} [deps.cooldown] minimum time between /order commands
    */
-  constructor({ engine, food, auth, config }) {
+  constructor({ engine, food, auth, config, mcp = null, cooldown = null }) {
     this.engine = engine;
     this.food = food;
     this.auth = auth;
     this.config = config;
+    this.mcp = mcp;
+    this.cooldown = cooldown;
   }
 
   // ---------- slash commands ----------
@@ -41,6 +46,7 @@ export class TextFlow {
     const userId = interaction.user.id;
     const existed = await this.auth.unlink(userId);
     this.engine.end(userId);
+    this.mcp?.forget(userId);
     return interaction.reply({
       ...EPHEMERAL,
       content: existed ? 'Your Careem account is unlinked and its tokens are deleted from this bot.' : 'No Careem account was linked.',
@@ -50,6 +56,10 @@ export class TextFlow {
   async order(interaction) {
     const userId = interaction.user.id;
     const query = interaction.options.getString('what', true).trim();
+    const wait = this.cooldown?.hit(`order:${userId}`) || 0;
+    if (wait) {
+      return interaction.reply({ ...EPHEMERAL, content: `Easy there! Try /order again in ${Math.ceil(wait / 1000)} s.` });
+    }
     await interaction.deferReply(EPHEMERAL);
     await this.guard(interaction, async () => {
       if (!(await this.auth.isLinked(userId))) return interaction.editReply(ui.text('Link your Careem account first with **/link**.'));
@@ -221,8 +231,10 @@ export class TextFlow {
       const msg =
         err instanceof NotLinkedError
           ? 'Your Careem login expired or was removed. Run **/link** to connect again.'
-          : `Something went wrong: ${err.message}`;
-      if (!(err instanceof NotLinkedError)) console.error('[order]', err);
+          : err instanceof RateLimitedError
+            ? `${err.message.replace(/a few seconds/, `${err.retryAfterSeconds} s`)}`
+            : `Something went wrong: ${err.message}`;
+      if (!(err instanceof NotLinkedError) && !(err instanceof RateLimitedError)) console.error('[order]', err);
       const payload = ui.text(msg);
       if (interaction.deferred || interaction.replied) return interaction.editReply(payload).catch(() => {});
       return interaction.reply({ ...EPHEMERAL, ...payload }).catch(() => {});
