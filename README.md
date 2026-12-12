@@ -109,7 +109,7 @@ Without Docker: `npm ci --omit=dev && npm start` (Node.js 22.12 or later). Login
 
 ## Deploy on k3s with Helm
 
-The chart in `deploy/helm/munch-bot` creates a Deployment (one replica), a Service, an Ingress with a `cloudflare-issuer` certificate, and a `local-path` volume for logins. Each push to `main` that changes the chart publishes it to `oci://ghcr.io/hanadi92/charts/munch-bot`.
+The chart in `deploy/helm/munch-bot` creates a Deployment (one replica), a Service, an Ingress with a cert-manager certificate (issuer `letsencrypt` by default), and a `local-path` volume for logins. Each push to `main` that changes the chart publishes it to `oci://ghcr.io/hanadi92/charts/munch-bot`.
 
 1. Create the namespace and the secret settings from your `.env`:
    ```
@@ -127,7 +127,7 @@ The chart in `deploy/helm/munch-bot` creates a Deployment (one replica), a Servi
 | Value | Default | What it does |
 | --- | --- | --- |
 | `ingress.host` | `bot.example.com` | Your domain; also sets `PUBLIC_BASE_URL` |
-| `ingress.clusterIssuer` | `cloudflare-issuer` | cert-manager issuer for the HTTPS certificate |
+| `ingress.clusterIssuer` | `letsencrypt` | cert-manager issuer for the HTTPS certificate |
 | `ingress.className` | `traefik` | k3s's built-in ingress |
 | `secret.existingSecret` | empty | Name of a Secret holding tokens and keys |
 | `secret.values` | empty | Or let the chart create the Secret from these values |
