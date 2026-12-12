@@ -1,0 +1,32 @@
+{
+  "name": "munch-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Order restaurant food on Careem from Discord, by text or by voice in a call.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "register": "node --env-file-if-exists=.env scripts/register-commands.js",
+    "gen-key": "node scripts/gen-key.js",
+    "mock": "node scripts/mock-careem.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@noble/ciphers": "^1.3.0",
+    "discord.js": "^14.28.1",
+    "opusscript": "^0.0.8",
+    "prism-media": "^1.3.5",
+    "ws": "^8.23.2"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hanadi92/munch-bot.git"
+  },
+  "homepage": "https://hanadi92.github.io/munch-bot/"
+}
