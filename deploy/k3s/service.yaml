@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: munch-bot
+  namespace: munch-bot
+spec:
+  selector:
+    app: munch-bot
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

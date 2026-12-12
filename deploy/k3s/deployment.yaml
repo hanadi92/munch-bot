@@ -1,0 +1,54 @@
+# Exactly one replica: order sessions, voice calls and the login store live in one process.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: munch-bot
+  namespace: munch-bot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: munch-bot
+  template:
+    metadata:
+      labels:
+        app: munch-bot
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: bot
+          image: ghcr.io/hanadi92/munch-bot:latest
+          imagePullPolicy: Always
+          envFrom:
+            - secretRef:
+                name: munch-bot-env
+          env:
+            - name: DATA_DIR
+              value: /app/data
+            - name: PORT
+              value: "3000"
+          ports:
+            - name: http
+              containerPort: 3000
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: munch-bot-data
