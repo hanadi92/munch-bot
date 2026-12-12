@@ -78,6 +78,17 @@ export function loadConfig(overrides = {}) {
       monthlyLimit: Number(env.VOICE_MONTHLY_LIMIT ?? 60),
       freeUserIds: (env.VOICE_FREE_USER_IDS || '').split(',').map((s) => s.trim()).filter(Boolean),
     },
+    rateLimit: {
+      // Careem does not publish its limits: these are conservative guesses. 0 turns a limit off.
+      userPerMinute: Number(env.RATE_LIMIT_USER_PER_MIN ?? 20),
+      globalPerMinute: Number(env.RATE_LIMIT_GLOBAL_PER_MIN ?? 200),
+      concurrency: Number(env.RATE_LIMIT_CONCURRENCY ?? 10),
+      maxWaitMs: Number(env.RATE_LIMIT_MAX_WAIT_MS ?? 5000),
+      cacheTtlMs: Number(env.CACHE_TTL_MS ?? 60_000),
+      orderCooldownMs: Number(env.ORDER_COOLDOWN_MS ?? 5000),
+      retryAfterMs: Number(env.CAREEM_RETRY_AFTER_MS ?? 2000),
+      maxRetryAfterMs: Number(env.CAREEM_MAX_RETRY_AFTER_MS ?? 10_000),
+    },
     order: {
       sessionTtlMs: Number(env.ORDER_SESSION_TTL_MS || 30 * 60 * 1000),
     },
@@ -136,6 +147,9 @@ export function validateConfig(cfg) {
   if (!['anthropic', 'openai-compatible'].includes(cfg.llm.provider)) problems.push('LLM_PROVIDER must be "anthropic" or "openai-compatible"');
   if (!['openai', 'whisper-cpp'].includes(cfg.stt.provider)) problems.push('STT_PROVIDER must be "openai" or "whisper-cpp"');
   if (!['openai-realtime', 'piper', 'openai', 'command'].includes(cfg.tts.provider)) problems.push('TTS_PROVIDER must be "openai-realtime", "piper", "openai" or "command"');
+  for (const [k, v] of Object.entries(cfg.rateLimit)) {
+    if (!Number.isFinite(v) || v < 0) problems.push(`rate limit setting ${k} must be a number, 0 or more`);
+  }
   if (!['paid', 'open'].includes(cfg.paywall.mode)) problems.push('VOICE_ACCESS must be "paid" or "open"');
   if (!Number.isFinite(cfg.paywall.monthlyLimit) || cfg.paywall.monthlyLimit < 0) problems.push('VOICE_MONTHLY_LIMIT must be 0 (no limit) or more');
   if (!['oauth', 'none'].includes(cfg.careem.authMode)) problems.push('CAREEM_AUTH_MODE must be "oauth" or "none"');

@@ -257,6 +257,7 @@ export function createCareemMock({ requireToken = null } = {}) {
   };
 
   const calls = [];
+  const failures = new Map(); // tool -> [{ text, mode }]
 
   function mcpServer() {
     const server = new Server({ name: 'careem-mcp-mock', version: '1.0.0' }, { capabilities: { tools: {} } });
@@ -266,6 +267,12 @@ export function createCareemMock({ requireToken = null } = {}) {
     server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const { name, arguments: args = {} } = req.params;
       calls.push({ name, args });
+      const queued = failures.get(name);
+      if (queued?.length) {
+        const f = queued.shift();
+        if (f.mode === 'payload') return { content: [{ type: 'text', text: JSON.stringify({ error: f.text }) }], structuredContent: { error: f.text }, isError: false };
+        return { isError: true, content: [{ type: 'text', text: f.text }] };
+      }
       const fn = tools[name];
       if (!fn) return { isError: true, content: [{ type: 'text', text: `unknown tool "${name}"` }] };
       try {
@@ -305,6 +312,12 @@ export function createCareemMock({ requireToken = null } = {}) {
   return {
     world: w,
     calls,
+    /** Makes the next `times` calls to a tool fail with this text (mode 'isError' or 'payload'). */
+    failNext(tool, text, { times = 1, mode = 'isError' } = {}) {
+      const q = failures.get(tool) || [];
+      for (let i = 0; i < times; i++) q.push({ text, mode });
+      failures.set(tool, q);
+    },
     listen(port = 0, host = '127.0.0.1') {
       return new Promise((resolve) => http_.listen(port, host, () => resolve(`http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${http_.address().port}/mcp`)));
     },
