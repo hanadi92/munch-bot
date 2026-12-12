@@ -18,6 +18,7 @@ Website: [hanadi92.github.io/munch-bot](https://hanadi92.github.io/munch-bot/). 
 | Swappable AI, speech-to-text and voice providers (default: Claude Haiku, gpt-transcribe, gpt-realtime-2.1-mini) | Built; adapters tested against stand-ins; **not tested against the real OpenAI realtime API** |
 | Safety: order placed at most once, no retry after a timeout, price re-checked before checkout, buttons only work for their owner | Built and tested |
 | Encrypted token storage (AES-256-GCM) | Built and tested |
+| Rate limiting toward Careem: per user, bot-wide, parallel cap, 60 s cache, `/order` cooldown, back-off on "too many requests" | Built and tested |
 | Voice paywall: Patreon role in your server, monthly cap, free for the bot owner | Built and tested |
 | Docker + optional HTTPS (Caddy) | Built; run locally with Colima |
 | Image on GitHub Packages (amd64 + arm64), k3s manifests, landing page on GitHub Pages | Built; manifests not yet applied to a cluster |
@@ -104,7 +105,7 @@ Without Docker: `npm ci --omit=dev && npm start` (Node.js 22.12 or later). Login
 
 **k3s:** see [Deploy on k3s](#deploy-on-k3s).
 
-**Tests:** `npm test` (31 tests: OAuth, token store, ordering flow, place-once rules, voice agent, audio, paywall, AI providers).
+**Tests:** `npm test` (42 tests: OAuth, token store, ordering flow, place-once rules, voice agent, audio, paywall, AI providers, rate limits).
 
 ## Deploy on k3s
 
@@ -138,6 +139,7 @@ Logs: `kubectl -n munch-bot logs -f deployment/munch-bot`. Keep `replicas: 1`: s
 | Voice never says the address or card aloud; the agent cannot place orders | A misheard word can't spend money |
 | Total is re-priced right before checkout; if it changed you confirm again | Careem rejects stale totals (409) |
 | Checkout is never retried after a timeout; the order is locked until you check `/status` | Avoids double orders |
+| Careem calls are rate limited per user and bot-wide, menus are cached for 60 s, and a "too many requests" answer is waited out once for reads only | Keeps load on Careem's MCP server low; Careem's real limits are unpublished, so all numbers are settings |
 | One restaurant per order | Careem baskets are per restaurant |
 | Summary goes to a DM if a voice order runs past Discord's 15-minute reply window | Interaction tokens expire |
 
@@ -148,6 +150,7 @@ Logs: `kubectl -n munch-bot logs -f deployment/munch-bot`. Keep `replicas: 1`: s
 | `src/careem/oauth.js` | Careem Identity login, PKCE, refresh, revoke |
 | `src/careem/tokenStore.js` | Encrypted per-user token file |
 | `src/careem/mcpClient.js` | MCP connection per user; retry and auth rules |
+| `src/careem/limiter.js` | Rate limits, cache and cooldowns for Careem calls |
 | `src/careem/food.js` | Restaurant tools: search, menu, options, cart, checkout, tracking |
 | `src/order/engine.js` | Order sessions and the place-once logic |
 | `src/discord/` | Slash commands, buttons, menus |
