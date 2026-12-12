@@ -5,6 +5,7 @@ import { loadConfig, validateConfig, voiceEnabled, voiceMissing } from './config
 import { TokenStore } from './careem/tokenStore.js';
 import { CareemAuth } from './careem/oauth.js';
 import { CareemMcp } from './careem/mcpClient.js';
+import { Cooldown, RateLimiter, TtlCache } from './careem/limiter.js';
 import { FoodService } from './careem/food.js';
 import { OrderEngine } from './order/engine.js';
 import { TextFlow } from './discord/textFlow.js';
@@ -18,12 +19,20 @@ import { VoiceAccess } from './voice/access.js';
 export function buildApp(config) {
   const tokenStore = new TokenStore(config.storage);
   const auth = new CareemAuth({ config, tokenStore });
-  const mcp = new CareemMcp({ url: config.careem.mcpUrl, auth });
+  const rl = config.rateLimit;
+  const mcp = new CareemMcp({
+    url: config.careem.mcpUrl,
+    auth,
+    limiter: new RateLimiter(rl),
+    cache: new TtlCache({ ttlMs: rl.cacheTtlMs }),
+    backoff: { defaultRetryMs: rl.retryAfterMs, maxRetryMs: rl.maxRetryAfterMs },
+  });
+  const cooldown = new Cooldown({ ms: rl.orderCooldownMs });
   const food = new FoodService(mcp);
   const engine = new OrderEngine({ food, ttlMs: config.order.sessionTtlMs });
-  const text = new TextFlow({ engine, food, auth, config });
+  const text = new TextFlow({ engine, food, auth, config, mcp, cooldown });
   const access = new VoiceAccess({ paywall: config.paywall, dataDir: config.storage.dataDir, fetchRoles });
-  const voice = new VoiceFlow({ engine, food, auth, config, access, llm: createLlm(config.llm), stt: createStt(config.stt), tts: createTts(config.tts) });
+  const voice = new VoiceFlow({ engine, food, auth, config, access, cooldown, llm: createLlm(config.llm), stt: createStt(config.stt), tts: createTts(config.tts) });
   return { tokenStore, auth, mcp, food, engine, text, voice, access };
 }
 

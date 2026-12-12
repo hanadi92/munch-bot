@@ -2,6 +2,7 @@
 // The engine is the only place that calls checkout, and it does so at most once per confirmed basket.
 import { EventEmitter } from 'node:events';
 import { CareemToolError } from '../careem/mcpClient.js';
+import { RateLimitedError } from '../careem/limiter.js';
 
 export const State = Object.freeze({
   BUILDING: 'building',
@@ -148,6 +149,10 @@ export class OrderEngine extends EventEmitter {
         return { status: 'uncertain', message: 'Careem did not answer. Your order may have gone through: check /status before ordering again.' };
       }
       s.state = State.BUILDING;
+      if (err instanceof RateLimitedError) {
+        // Nothing was sent, or Careem turned it away: the shown total still stands, so a later tap can place it.
+        return { status: 'failed', message: `${err.message.replace(/a few seconds/, `${err.retryAfterSeconds} s`)} Nothing was ordered.` };
+      }
       s.shownTotal = null; // Careem refused, so nothing was placed; the user must review and confirm again
       return { status: 'failed', message: humanizeCheckoutError(err.message) };
     }
