@@ -9,7 +9,7 @@ import { Cooldown, RateLimiter, TtlCache } from './careem/limiter.js';
 import { FoodService } from './careem/food.js';
 import { OrderEngine } from './order/engine.js';
 import { TextFlow } from './discord/textFlow.js';
-import { registerCommands } from './discord/commands.js';
+import { clearGuildCommands, registerCommands } from './discord/commands.js';
 import { createWebServer } from './web/server.js';
 import { VoiceFlow } from './voice/voiceFlow.js';
 import { createStt, createTts } from './ai/speech.js';
@@ -106,6 +106,14 @@ async function main() {
 
   client.once(Events.ClientReady, async (c) => {
     console.log(`[discord] logged in as ${c.user.tag}`);
+    if (config.discord.registerOnStart && !config.discord.guildId) {
+      try {
+        const cleared = await clearGuildCommands({ ...config.discord, guildIds: [...c.guilds.cache.keys()] });
+        if (cleared.length) console.log(`[discord] removed old per-server commands in ${cleared.length} server(s)`);
+      } catch (err) {
+        console.warn(`[discord] could not remove old per-server commands: ${err.message}`);
+      }
+    }
     try {
       const ids = await ownerIds(c);
       app.access.setOwners(ids);
