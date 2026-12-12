@@ -1,0 +1,16 @@
+Munch is deploying in namespace {{ .Release.Namespace }}.
+
+{{- if not (or .Values.secret.existingSecret .Values.secret.values) }}
+
+WARNING: no secret settings were given. Create them and upgrade:
+  kubectl -n {{ .Release.Namespace }} create secret generic munch-bot-env --from-env-file=.env
+  helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values --set secret.existingSecret=munch-bot-env
+{{- end }}
+{{- if .Values.ingress.enabled }}
+
+Careem login callback (register this with Careem):
+  https://{{ .Values.ingress.host }}/careem/callback
+{{- end }}
+
+Logs:     kubectl -n {{ .Release.Namespace }} logs -f deploy/{{ include "munch-bot.fullname" . }}
+Update:   kubectl -n {{ .Release.Namespace }} rollout restart deploy/{{ include "munch-bot.fullname" . }}

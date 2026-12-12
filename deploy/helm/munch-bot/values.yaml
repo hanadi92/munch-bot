@@ -1,0 +1,87 @@
+# Munch Discord bot. Install into its own namespace:
+#   helm install munch-bot ./deploy/helm/munch-bot -n munch-bot --create-namespace \
+#     --set ingress.host=bot.example.com --set secret.existingSecret=munch-bot-env
+
+image:
+  repository: ghcr.io/hanadi92/munch-bot
+  # Defaults to the chart's appVersion ("latest"). With Flux, pin a commit tag such as sha-bb11702:
+  # Flux does not notice a new :latest.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Only needed if the image is private: a docker-registry secret for ghcr.io.
+imagePullSecrets: []
+#  - name: ghcr
+
+# Settings that are not secret. They become environment variables (see .env.example for all of them).
+env:
+  PORT: "3000"
+  DATA_DIR: /app/data
+  CAREEM_AUTH_MODE: oauth
+  VOICE_ACCESS: paid
+
+# Secret settings (tokens and keys). Pick one:
+#   existingSecret: a Secret you made yourself, e.g.
+#     kubectl -n munch-bot create secret generic munch-bot-env --from-env-file=.env
+#   values: let the chart create the Secret from these values (keep them out of git,
+#     e.g. pass them with --set or a values file you don't commit).
+secret:
+  existingSecret: ""
+  values: {}
+  #  DISCORD_TOKEN: ""
+  #  DISCORD_APP_ID: ""
+  #  CAREEM_CLIENT_ID: ""
+  #  TOKEN_ENCRYPTION_KEY: ""
+  #  ANTHROPIC_API_KEY: ""
+  #  OPENAI_API_KEY: ""
+  #  PAYWALL_GUILD_ID: ""
+  #  PAYWALL_ROLE_ID: ""
+  #  SUBSCRIBE_URL: ""
+
+# Keeps Careem logins and voice usage counts across restarts.
+persistence:
+  enabled: true
+  storageClassName: local-path
+  size: 1Gi
+  accessMode: ReadWriteOnce
+
+service:
+  type: ClusterIP
+  port: 80
+
+# HTTPS for the Careem login callback. PUBLIC_BASE_URL is set to https://<host> automatically.
+ingress:
+  enabled: true
+  className: traefik
+  host: bot.example.com
+  clusterIssuer: letsencrypt
+  tlsSecretName: ""
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000   # the `node` user in the image
+  runAsGroup: 1000
+  fsGroup: 1000     # makes the volume writable by that user
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true   # the bot writes only to the data volume and /tmp
+  capabilities:
+    drop:
+      - ALL
+
+terminationGracePeriodSeconds: 30
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

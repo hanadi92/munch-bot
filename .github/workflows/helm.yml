@@ -1,0 +1,55 @@
+# Lints and renders the Helm chart on every change, and on main publishes it to
+# GitHub Packages as an OCI chart: oci://ghcr.io/<owner>/charts/munch-bot
+name: Helm chart
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/helm/**", ".github/workflows/helm.yml"]
+  pull_request:
+    paths: ["deploy/helm/**", ".github/workflows/helm.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    env:
+      CHART: deploy/helm/munch-bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: Lint
+        run: helm lint "$CHART" --strict --set ingress.host=bot.example.com
+      - name: Render with defaults
+        run: helm template munch-bot "$CHART" -n munch-bot > /tmp/default.yaml
+      - name: Render with a chart-made Secret, no ingress, no volume
+        run: |
+          helm template munch-bot "$CHART" -n munch-bot \
+            --set secret.values.DISCORD_TOKEN=x --set ingress.enabled=false --set persistence.enabled=false \
+            > /tmp/variant.yaml
+      - name: Check the rendered manifests
+        run: |
+          set -e
+          grep -q 'cert-manager.io/cluster-issuer: "cloudflare-issuer"' /tmp/default.yaml
+          grep -q 'storageClassName: "local-path"' /tmp/default.yaml
+          grep -q 'kind: Ingress' /tmp/default.yaml
+          grep -q 'value: "https://bot.example.com"' /tmp/default.yaml
+          grep -q 'kind: Secret' /tmp/variant.yaml
+          ! grep -q 'kind: Ingress' /tmp/variant.yaml
+          ! grep -q 'kind: PersistentVolumeClaim' /tmp/variant.yaml
+      - name: Validate against Kubernetes schemas
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar -xz kubeconform
+          ./kubeconform -strict -summary /tmp/default.yaml /tmp/variant.yaml
+      - name: Publish to GitHub Packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm package "$CHART" -d /tmp/chart
+          helm push /tmp/chart/munch-bot-*.tgz "oci://ghcr.io/${{ github.repository_owner }}/charts"
