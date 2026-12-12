@@ -18,3 +18,20 @@ export async function registerCommands({ token, appId, guildId }) {
   await rest.put(route, { body: commands });
   return { scope: guildId ? `server ${guildId}` : 'global', count: commands.length };
 }
+
+/**
+ * Global mode only: deletes old per-server copies left over from testing with DISCORD_GUILD_ID,
+ * so each command shows once. Servers without per-server commands are left alone.
+ */
+export async function clearGuildCommands({ token, appId, guildIds, rest = new REST({ version: '10' }).setToken(token) }) {
+  const cleared = [];
+  for (const guildId of guildIds) {
+    const route = Routes.applicationGuildCommands(appId, guildId);
+    const existing = await rest.get(route);
+    if (Array.isArray(existing) && existing.length) {
+      await rest.put(route, { body: [] });
+      cleared.push(guildId);
+    }
+  }
+  return cleared;
+}
