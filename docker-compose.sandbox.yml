@@ -1,0 +1,14 @@
+# Runs the bot against the bundled Careem mock: no Careem client ID, no real orders.
+services:
+  careem-mock:
+    build: .
+    command: ["node", "scripts/mock-careem.js"]
+    environment:
+      MOCK_HOST: 0.0.0.0
+      MOCK_PORT: "8787"
+  bot:
+    environment:
+      CAREEM_AUTH_MODE: none
+      CAREEM_MCP_URL: http://careem-mock:8787/mcp
+      PUBLIC_BASE_URL: http://localhost:3000
+    depends_on: [careem-mock]

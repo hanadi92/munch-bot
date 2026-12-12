@@ -1,0 +1,29 @@
+# Production:      docker compose up -d --build
+# With HTTPS:      DOMAIN=bot.example.com docker compose --profile https up -d --build
+# Try with mock:   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up --build
+services:
+  bot:
+    build: .
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.8.4
+    profiles: ["https"]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to bot:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on: [bot]
+    restart: unless-stopped
+
+volumes:
+  caddy-data:

@@ -1,0 +1,26 @@
+# HTTPS for the Careem login callback (PUBLIC_BASE_URL/careem/callback).
+# Uses k3s's built-in Traefik and cert-manager (see cluster-issuer.yaml).
+# Replace bot.example.com with your domain, and point its DNS at the server.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: munch-bot
+  namespace: munch-bot
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [bot.example.com]
+      secretName: munch-bot-tls
+  rules:
+    - host: bot.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: munch-bot
+                port:
+                  name: http

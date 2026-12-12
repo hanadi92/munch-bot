@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munch: order food from Discord</title>
+<meta name="description" content="A Discord bot that orders restaurant food on your own Careem account, by text or by voice in a call.">
+<meta property="og:title" content="Munch">
+<meta property="og:description" content="Hungry mid-game? Order without leaving the call.">
+<meta property="og:image" content="avatar.png">
+<link rel="icon" type="image/png" href="avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF8F3}
+a{color:#17151F}a:hover{color:#C2361F}
+html{scroll-behavior:smooth}
+h2{line-height:1.1}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; background: #FBF8F3; color: #17151F; font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.55">
+
+<header style="max-width: 1160px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#top" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+<svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#E8452C"/><path d="M18 16V46H48" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="27" r="10" fill="#F2B705"/><circle cx="47" cy="19" r="5" fill="#E8452C"/></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; color: #17151F">Munch</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-weight: 500; font-size: 15px">
+<a href="#how" style="text-decoration: none">How it works</a>
+<a href="#voice" style="text-decoration: none">Voice</a>
+<a href="#pricing" style="text-decoration: none">Pricing</a>
+<a href="https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot+applications.commands&amp;permissions=36701184" style="text-decoration: none; background: #17151F; color: #FFFFFF; padding: 12px 18px; border-radius: 12px; min-height: 20px">Add to Discord</a>
+</nav>
+</header>
+
+<section id="top" style="max-width: 1160px; margin: 0 auto; padding: 56px 24px 88px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 1 1 460px; min-width: 0">
+<p style="margin: 0 0 16px; display: inline-block; background: #FFE9A8; color: #5C4300; font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 999px">A Discord bot for food delivery</p>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(44px, 6vw, 76px); line-height: 1.0; letter-spacing: -0.035em">Hungry mid-game? Order without leaving the call.</h1>
+<p style="margin: 24px 0 0; font-size: 20px; color: #4A4656; max-width: 34ch">Type /order pizza or just say it out loud. Munch finds it, builds your order, and you confirm with one tap.</p>
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px">
+<a href="https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot+applications.commands&amp;permissions=36701184" style="text-decoration: none; background: #E8452C; color: #FFFFFF; font-weight: 600; padding: 16px 24px; border-radius: 14px">Add Munch to Discord</a>
+<a href="#how" style="text-decoration: none; border: 2px solid #17151F; font-weight: 600; padding: 14px 22px; border-radius: 14px">See how it works</a>
+</div>
+<p style="margin: 20px 0 0; font-size: 14px; color: #5E5A69">Free for text orders. Uses your own Careem account.</p>
+</div>
+
+<div role="img" aria-label="Example: Munch showing a private order summary in Discord" style="flex: 1 1 400px; min-width: 0; background: #2B2D31; color: #DBDEE1; border-radius: 20px; padding: 24px; font-size: 15px; box-sizing: border-box">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<div style="width: 40px; height: 40px; border-radius: 50%; background: #5865F2; flex: none"></div>
+<div>
+<p style="margin: 0; font-weight: 600; color: #FFFFFF">hana <span style="font-weight: 400; color: #949BA4; font-size: 13px">Today at 21:04</span></p>
+<p style="margin: 2px 0 0"><span style="background: #3C4270; color: #C9CDFB; padding: 1px 4px; border-radius: 4px">/order</span> pepperoni pizza</p>
+</div>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; margin-top: 20px">
+<svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" style="flex: none"><rect width="64" height="64" rx="32" fill="#E8452C"/><path d="M18 16V46H48" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="27" r="10" fill="#F2B705"/><circle cx="47" cy="19" r="5" fill="#E8452C"/></svg>
+<div style="flex: 1; min-width: 0">
+<p style="margin: 0; font-weight: 600; color: #FFFFFF">Munch <span style="background: #5865F2; color: #FFFFFF; font-size: 11px; padding: 1px 5px; border-radius: 4px">APP</span></p>
+<p style="margin: 2px 0 10px; color: #949BA4; font-size: 13px">Only you can see this</p>
+<div style="border-left: 4px solid #E8452C; background: #232428; border-radius: 6px; padding: 14px 16px">
+<p style="margin: 0 0 8px; font-weight: 600; color: #FFFFFF">Your order from Pizza Piazza</p>
+<p style="margin: 0">1× Pepperoni Pizza, Large <span style="float: right">JOD 9.75</span></p>
+<p style="margin: 4px 0 0; color: #949BA4">Delivery and service <span style="float: right">JOD 1.25</span></p>
+<p style="margin: 10px 0 0; font-weight: 600; color: #FFFFFF">Total <span style="float: right">JOD 11.00</span></p>
+<p style="margin: 4px 0 0; color: #949BA4; font-size: 13px">Arrives in ~25 min</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+<span style="background: #248046; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center">Place order · JOD 11.00</span>
+<span style="background: #4E5058; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; min-height: 44px; display: inline-flex; align-items: center">Add more</span>
+<span style="background: #DA373C; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; min-height: 44px; display: inline-flex; align-items: center">Cancel</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="how" style="background: #FFFFFF; padding: 88px 24px">
+<div style="max-width: 1160px; margin: 0 auto">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 48px); letter-spacing: -0.03em">Three steps. No phone.</h2>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px">
+<div style="background: #FBF8F3; border-radius: 20px; padding: 28px">
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; color: #E8452C">1</p>
+<h3 style="margin: 8px 0 8px; font-size: 21px">Link your account once</h3>
+<p style="margin: 0; color: #4A4656">Run /link and log in to Careem. Your login stays encrypted and you can remove it any time with /unlink.</p>
+</div>
+<div style="background: #FBF8F3; border-radius: 20px; padding: 28px">
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; color: #E8452C">2</p>
+<h3 style="margin: 8px 0 8px; font-size: 21px">Ask for food</h3>
+<p style="margin: 0; color: #4A4656">Type /order with a dish or a restaurant. Pick the item, size and toppings from menus right in Discord.</p>
+</div>
+<div style="background: #FBF8F3; border-radius: 20px; padding: 28px">
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; color: #E8452C">3</p>
+<h3 style="margin: 8px 0 8px; font-size: 21px">Confirm and track</h3>
+<p style="margin: 0; color: #4A4656">Check the summary only you can see, tap Place order, then follow it with /status.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="voice" style="background: #17151F; color: #FFFFFF; padding: 88px 24px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 420px; min-width: 0">
+<p style="margin: 0 0 12px; color: #F2B705; font-weight: 600">Voice ordering</p>
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 48px); line-height: 1.05; letter-spacing: -0.03em">Just say what you're craving.</h2>
+<p style="margin: 20px 0 0; color: #CFCBDA; font-size: 19px">Run /voiceorder and Munch joins your voice channel. It listens only to you, asks about size and extras, and puts the final order on your screen.</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; display: grid; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: flex-start; background: #24212F; border-radius: 16px; padding: 18px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+<p style="margin: 0"><strong>Only your voice counts.</strong> Friends keep talking; the order doesn't change.</p>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start; background: #24212F; border-radius: 16px; padding: 18px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+<p style="margin: 0"><strong>Nothing private out loud.</strong> Your address and total stay on your screen.</p>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start; background: #24212F; border-radius: 16px; padding: 18px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"/></svg>
+<p style="margin: 0"><strong>You always confirm.</strong> Nothing is ordered until you tap Place order.</p>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start; background: #24212F; border-radius: 16px; padding: 18px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+<p style="margin: 0"><strong>Arabic or English.</strong> Talk the way you normally do.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="pricing" style="padding: 88px 24px">
+<div style="max-width: 1160px; margin: 0 auto">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(34px, 4vw, 48px); letter-spacing: -0.03em">Simple pricing</h2>
+<p style="margin: 12px 0 0; color: #4A4656">You pay the restaurant through Careem as usual. Munch only charges for voice.</p>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+<div style="background: #FFFFFF; border: 2px solid #E9E4DC; border-radius: 24px; padding: 32px">
+<h3 style="margin: 0; font-size: 22px">Text</h3>
+<p style="margin: 12px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">Free</p>
+<ul style="margin: 24px 0 0; padding-left: 20px; color: #4A4656">
+<li>/order, /status, /link</li>
+<li>Menus, sizes and toppings in Discord</li>
+<li>Works in any server with the bot</li>
+</ul>
+<a href="https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&amp;scope=bot+applications.commands&amp;permissions=36701184" style="margin-top: 28px; display: inline-block; text-decoration: none; border: 2px solid #17151F; font-weight: 600; padding: 14px 22px; border-radius: 14px">Add to Discord</a>
+</div>
+<div style="background: #FFFFFF; border: 2px solid #E8452C; border-radius: 24px; padding: 32px">
+<h3 style="margin: 0; font-size: 22px">Voice</h3>
+<p style="margin: 12px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">$2.99 <span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 17px; color: #5E5A69">/ month</span></p>
+<ul style="margin: 24px 0 0; padding-left: 20px; color: #4A4656">
+<li>Everything in Text</li>
+<li>/voiceorder in any voice channel</li>
+<li>60 voice orders a month</li>
+</ul>
+<a href="https://www.patreon.com/YOUR_PAGE" style="margin-top: 28px; display: inline-block; text-decoration: none; background: #E8452C; color: #FFFFFF; font-weight: 600; padding: 16px 24px; border-radius: 14px">Subscribe on Patreon</a>
+</div>
+</div>
+</div>
+</section>
+
+<footer style="border-top: 1px solid #E9E4DC; padding: 32px 24px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: #5E5A69">
+<p style="margin: 0">© 2026 Munch</p>
+<p style="margin: 0">Not affiliated with Careem. Orders use your own Careem account.</p>
+</div>
+</footer>
+
+</div>
+</body>
+</html>

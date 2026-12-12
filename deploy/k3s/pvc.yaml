@@ -1,0 +1,13 @@
+# Keeps Careem logins and voice usage counts across restarts.
+# k3s ships the local-path storage class, which keeps the data on the node's disk.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: munch-bot-data
+  namespace: munch-bot
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
