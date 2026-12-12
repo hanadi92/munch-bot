@@ -36,7 +36,7 @@ jobs:
       - name: Check the rendered manifests
         run: |
           set -e
-          grep -q 'cert-manager.io/cluster-issuer: "cloudflare-issuer"' /tmp/default.yaml
+          grep -q 'cert-manager.io/cluster-issuer: "letsencrypt"' /tmp/default.yaml
           grep -q 'storageClassName: "local-path"' /tmp/default.yaml
           grep -q 'kind: Ingress' /tmp/default.yaml
           grep -q 'value: "https://bot.example.com"' /tmp/default.yaml
