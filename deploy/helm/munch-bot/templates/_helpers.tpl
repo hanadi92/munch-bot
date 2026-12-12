@@ -29,3 +29,16 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- include "munch-bot.fullname" . -}}
 {{- end -}}
 {{- end -}}
+
+{{/* Names that must only ever come from the Secret, never from plain values. */}}
+{{- define "munch-bot.secretKeys" -}}
+DISCORD_TOKEN TOKEN_ENCRYPTION_KEY ANTHROPIC_API_KEY OPENAI_API_KEY LLM_API_KEY STT_API_KEY TTS_API_KEY
+{{- end -}}
+
+{{- define "munch-bot.checkEnv" -}}
+{{- range $k := splitList " " (include "munch-bot.secretKeys" .) -}}
+{{- if hasKey $.Values.env $k -}}
+{{- fail (printf "%s is a secret: put it in the Secret (secret.existingSecret or secret.values), not in env" $k) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}

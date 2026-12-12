@@ -1,3 +1,4 @@
+{{- include "munch-bot.checkEnv" . }}
 # Exactly one replica: order sessions, voice calls and the login store live in one process.
 apiVersion: apps/v1
 kind: Deployment
@@ -41,8 +42,10 @@ spec:
           {{- end }}
           env:
             {{- range $k, $v := .Values.env }}
+            {{- if ne (toString $v) "" }}
             - name: {{ $k }}
               value: {{ $v | toString | quote }}
+            {{- end }}
             {{- end }}
             {{- if and .Values.ingress.enabled (not (hasKey .Values.env "PUBLIC_BASE_URL")) }}
             - name: PUBLIC_BASE_URL

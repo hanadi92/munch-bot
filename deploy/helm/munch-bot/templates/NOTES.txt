@@ -2,9 +2,11 @@ Munch is deploying in namespace {{ .Release.Namespace }}.
 
 {{- if not (or .Values.secret.existingSecret .Values.secret.values) }}
 
-WARNING: no secret settings were given. Create them and upgrade:
-  kubectl -n {{ .Release.Namespace }} create secret generic munch-bot-env --from-env-file=.env
-  helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values --set secret.existingSecret=munch-bot-env
+WARNING: no secrets were given. Create them and upgrade:
+  kubectl -n {{ .Release.Namespace }} create secret generic munch-bot-secrets \
+    --from-literal=DISCORD_TOKEN=... --from-literal=TOKEN_ENCRYPTION_KEY=... \
+    --from-literal=ANTHROPIC_API_KEY=... --from-literal=OPENAI_API_KEY=...
+  helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values --set secret.existingSecret=munch-bot-secrets
 {{- end }}
 {{- if .Values.ingress.enabled }}
 
