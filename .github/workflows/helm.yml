@@ -33,6 +33,12 @@ jobs:
           helm template munch-bot "$CHART" -n munch-bot \
             --set secret.values.DISCORD_TOKEN=x --set ingress.enabled=false --set persistence.enabled=false \
             > /tmp/variant.yaml
+      - name: Refuse a secret in plain values
+        run: |
+          if helm template munch-bot "$CHART" --set env.DISCORD_TOKEN=x > /dev/null 2>/tmp/err; then
+            echo "expected the chart to refuse DISCORD_TOKEN in env"; exit 1
+          fi
+          grep -q "DISCORD_TOKEN is a secret" /tmp/err
       - name: Check the rendered manifests
         run: |
           set -e
@@ -41,6 +47,7 @@ jobs:
           grep -q 'kind: Ingress' /tmp/default.yaml
           grep -q 'value: "https://bot.example.com"' /tmp/default.yaml
           grep -q 'kind: Secret' /tmp/variant.yaml
+          ! grep -q 'name: DISCORD_APP_ID' /tmp/default.yaml   # empty plain values are left out
           ! grep -q 'kind: Ingress' /tmp/variant.yaml
           ! grep -q 'kind: PersistentVolumeClaim' /tmp/variant.yaml
       - name: Validate against Kubernetes schemas
